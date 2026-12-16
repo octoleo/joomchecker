@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Octoleo\JoomChecker\Cli\Application;
+
+ini_set('display_errors', 'stderr');
+require $GLOBALS['_composer_autoload_path'] ?? dirname(__DIR__) . '/vendor/autoload.php';
+
+exit((new Application())->run($argv));

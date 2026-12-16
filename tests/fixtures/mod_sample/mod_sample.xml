@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="module" client="site" method="upgrade">
+    <name>Sample</name>
+    <author>OctoLeo</author>
+    <creationDate>2026-12</creationDate>
+    <copyright>Copyright (C) 2026 OctoLeo</copyright>
+    <license>GNU General Public License version 3 or later</license>
+    <version>1.0.0</version>
+    <description>Sample module for testing JoomChecker.</description>
+    <files>
+        <filename module="mod_sample">mod_sample.php</filename>
+    </files>
+    <updateservers>
+        <server type="extension" name="Sample">https://example.org/sample.xml</server>
+    </updateservers>
+</extension>
