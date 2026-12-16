@@ -12,6 +12,6 @@ A nested ZIP such as `parts/mod_news.zip` becomes `parts/mod_news/` in a private
 
 ## Limits
 
-Each input has its own budget of 500 MiB for the outer archive and 500 MiB for staged content. Nested ZIP files count towards staged content along with their expanded data. The limit is 50,000 paths including directories, 200 nested ZIPs, five nested archive levels and 1,000 declared members. XML is limited to 8 MiB per file. PHP, PHTML, PHP5, INC, JS, CSS and INI files are limited to 32 MiB each. Individual analysis rules may apply smaller limits.
+Each input has its own budget of 500 MiB for the outer archive and 500 MiB for staged content. Nested ZIP files count towards staged content along with their expanded data. The limit is 50,000 paths including directories, 200 nested ZIPs, five nested archive levels and 1,000 declared members. XML, PHP, PHP3–5, PHPS, PHTML, INC, HTML, .htaccess and GIF files are limited to 8 MiB each. JS, CSS and INI files are limited to 32 MiB each. Individual analysis rules may apply smaller limits.
 
 Staging rejects symbolic links, special files, encrypted or corrupt ZIP entries, overlapping expanded paths, case collisions and unsafe names. Use relative UTF-8 paths with forward slashes, up to 64 segments, 255 bytes per segment and 2,048 bytes overall. Do not include dot segments, empty segments, colons, backslashes or control characters. Staging errors stop inspection of the affected input so skipped content cannot produce a passing scan.

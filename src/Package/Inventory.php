@@ -11,6 +11,11 @@ use SimpleXMLElement;
 /** Track extension boundaries separately from the shared tree used by JED rules. */
 final class Inventory
 {
+    public const RULES = [
+        'package.manifest', 'package.empty', 'package.path', 'package.missing',
+        'package.duplicate', 'package.id', 'package.type', 'package.group',
+    ];
+
     private array $extensions = [];
     private array $findings = [];
     private array $visited = [];
@@ -29,6 +34,23 @@ final class Inventory
         return [$this->extensions, $this->findings];
     }
 
+    /** Shared by the installer inventory and JED rules. No DTD fetching, entity substitution or XInclude. */
+    public static function readManifest(string $file): ?SimpleXMLElement
+    {
+        if (is_link($file) || !is_file($file) || filesize($file) > Stager::MAX_XML_BYTES) {
+            return null;
+        }
+        $document = new DOMDocument();
+        $data = @file_get_contents($file);
+        if (!$data || !$document->loadXML($data, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_COMPACT)
+            || $document->doctype?->entities->length > 0
+            || !in_array($document->documentElement?->nodeName, ['extension', 'install'], true)) {
+            return null;
+        }
+
+        return simplexml_import_dom($document);
+    }
+
     /**
      * Recognise Joomla manifests by XML root, ignoring adjacent form/config XML.
      * Two matches suffice to diagnose an ambiguous installation directory.
@@ -43,20 +65,14 @@ final class Inventory
             throw new RuntimeException('Cannot list a package directory.');
         }
         foreach ($entries as $name) {
-            $file = $dir . '/' . $name;
-            if (!str_ends_with(strtolower($name), '.xml') || is_link($file) || !is_file($file)
-                || filesize($file) > 8 * 1024 * 1024) {
+            if (!str_ends_with(strtolower($name), '.xml')) {
                 continue;
             }
-            $document = new DOMDocument();
-            // Never fetch DTDs, resolve external entities, or run XInclude.
-            $data = @file_get_contents($file);
-            if (!$data || !$document->loadXML($data, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_COMPACT)
-                || $document->doctype?->entities->length > 0
-                || !in_array($document->documentElement?->nodeName, ['extension', 'install'], true)) {
+            $manifest = self::readManifest($dir . '/' . $name);
+            if ($manifest === null) {
                 continue;
             }
-            $found[$name] = simplexml_import_dom($document);
+            $found[$name] = $manifest;
             if (count($found) === 2) {
                 break;
             }
@@ -65,22 +81,23 @@ final class Inventory
         return $found;
     }
 
-    private function visit(string $path, ?SimpleXMLElement $reference = null): void
+    private function visit(string $path, ?SimpleXMLElement $reference = null, bool $allowWrapper = true): void
     {
         if (isset($this->visited[$path])) {
             $this->error('duplicate', $path, 'The package declares the same extension more than once.');
             return;
         }
+        $this->visited[$path] = true;
         $directory = $this->root . ($path === '' ? '' : '/' . $path);
         $manifests = self::manifests($directory);
-        if (!$manifests) {
+        if (!$manifests && $allowWrapper) {
             // Joomla accepts an archive containing one enclosing directory.
             $entries = array_values(array_diff(scandir($directory), ['.', '..', '.DS_Store', '__MACOSX']));
             $child = ($path === '' ? '' : $path . '/') . ($entries[0] ?? '');
             if (count($entries) === 1 && is_dir($directory . '/' . $entries[0])
                 && !in_array($child, $this->archives, true)) {
-                $path = $child;
-                $manifests = self::manifests($this->root . '/' . $path);
+                $this->visit($child, $reference, false);
+                return;
             }
         }
         if (!$manifests) {
@@ -90,11 +107,6 @@ final class Inventory
 
         $prefix = $path === '' ? '' : $path . '/';
         $file = $prefix . array_key_first($manifests);
-        if (isset($this->visited[$path])) {
-            $this->error('duplicate', $file, 'The package declares the same extension more than once.');
-            return;
-        }
-        $this->visited[$path] = true;
         if (count($manifests) > 1) {
             $this->error('manifest', $file, 'Multiple Joomla manifests in one installation directory.');
         }
@@ -120,12 +132,16 @@ final class Inventory
                 $this->error('group', $file, 'The plugin group differs from the package declaration.');
             }
         }
-        if ($type !== 'package') {
-            return;
+        if ($type === 'package') {
+            $this->members($xml, $file, $prefix);
         }
+    }
 
+    private function members(SimpleXMLElement $xml, string $file, string $prefix): void
+    {
         if (!isset($xml->files->file)) {
             $this->error('empty', $file, 'The package declares no extensions.');
+            return;
         }
         $folder = trim((string) $xml->files['folder']);
         if (str_starts_with($folder, '/')) {
@@ -133,7 +149,7 @@ final class Inventory
             return;
         }
         $folder = rtrim($folder, '/');
-        foreach ($xml->files->file ?? [] as $child) {
+        foreach ($xml->files->file as $child) {
             if (++$this->members > 1000) {
                 throw new RuntimeException('The package declares too many members.');
             }

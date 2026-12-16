@@ -66,6 +66,11 @@ final class Inspector
             if ($item->isLink()) {
                 continue;
             }
+            // A broken package manifest must not silently turn its children
+            // into standalone inputs and leave the parent unchecked.
+            if ($item->isFile() && preg_match('/^pkg_.+\.xml$/iD', $item->getFilename())) {
+                return [$path];
+            }
             if ($item->isFile() && strtolower($item->getExtension()) === 'zip') {
                 $found[] = $item->getPathname();
             } elseif ($recursive && $item->isDir() && !in_array($item->getFilename(), Stager::VCS, true)) {

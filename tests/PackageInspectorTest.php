@@ -94,6 +94,18 @@ final class PackageInspectorTest extends TestCase
         self::assertSame([$a, $b, $this->dir . '/src'], $this->inspector->resolve($this->dir, true));
         file_put_contents($this->dir . '/pkg_test.xml', '<extension type="package"><name>pkg</name></extension>');
         self::assertSame([$this->dir], $this->inspector->resolve($this->dir, true));
+        file_put_contents($this->dir . '/pkg_test.xml', '<extension type="package">');
+        self::assertSame([$this->dir], $this->inspector->resolve($this->dir, true));
+    }
+
+    public function testOversizedSourceFileIsRejectedBeforeRulesRun(): void
+    {
+        $file = fopen($this->dir . '/large.php', 'wb');
+        ftruncate($file, 8 * 1024 * 1024 + 1);
+        fclose($file);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('size limit');
+        $this->inspector->inspect($this->dir, fn () => self::fail());
     }
 
     public function testStagingDoesNotModifyCheckoutEvenWhenConsumerThrows(): void

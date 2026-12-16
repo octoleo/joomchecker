@@ -12,6 +12,7 @@ use ZipArchive;
 final class Stager
 {
     public const VCS = ['.git', '.svn', '.hg'];
+    public const MAX_XML_BYTES = 8 * 1024 * 1024;
     private const MAX_BYTES = 500 * 1024 * 1024;
     private const MAX_ENTRIES = 50000;
     private const MAX_ARCHIVES = 200;
@@ -161,8 +162,9 @@ final class Stager
         try {
             $suffix = strtolower(pathinfo($path, PATHINFO_EXTENSION));
             $limit = match ($suffix) {
-                'xml' => 8 * 1024 * 1024,
-                'php', 'phtml', 'php5', 'inc', 'js', 'css', 'ini' => 32 * 1024 * 1024,
+                'xml' => self::MAX_XML_BYTES,
+                'php', 'php3', 'php4', 'php5', 'phps', 'phtml', 'inc', 'html', 'htaccess', 'gif' => 8 * 1024 * 1024,
+                'js', 'css', 'ini' => 32 * 1024 * 1024,
                 default => self::MAX_BYTES,
             };
             if ($size < 0 || $size > min($limit, $this->remaining)) {
