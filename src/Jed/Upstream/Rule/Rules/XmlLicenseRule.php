@@ -17,7 +17,6 @@ namespace Octoleo\JoomChecker\Jed\Upstream\Rule\Rules;
 use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * XmlLicenseRule searches all XML manifests for a valid licence tag.
  *

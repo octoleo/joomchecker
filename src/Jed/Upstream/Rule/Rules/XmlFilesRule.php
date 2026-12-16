@@ -16,7 +16,6 @@ use Octoleo\JoomChecker\Jed\Upstream\Helper\CheckerHelper;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 use SimpleXMLElement;
 
-
 /**
  * XmlFilesRule validates that all files and folders declared in XML manifests actually exist.
  *

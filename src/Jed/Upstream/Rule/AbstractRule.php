@@ -18,7 +18,6 @@ use Octoleo\JoomChecker\Jed\Upstream\Report\Report;
 use Joomla\Registry\Registry;
 use Octoleo\JoomChecker\Jed\Inventory;
 
-
 /**
  * AbstractRule is the base class for all JEDChecker rules.
  *

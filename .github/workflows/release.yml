@@ -109,7 +109,7 @@ jobs:
           bash packaging/test-package.sh "joomchecker=$VERSION"
 
   release:
-    name: Release verified files and update the Action major tag
+    name: Release verified files and update the Action branch
     needs: [publish, install]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -140,17 +140,15 @@ jobs:
             gh release create "$tag" --target "$GITHUB_SHA" --title "JoomChecker $VERSION" \
               --generate-notes "$name" joomchecker.phar SHA256SUMS
           fi
-      - name: Point the major tag at the latest stable release of this series
+      # Composer normalizes v1 and v1.0.0 tags to the same stable version.
+      - name: Advance the major Action branch to the tested release
         run: |
           major=v${VERSION%%.*}
-          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$major")
-          latest=$(jq -r '.[].ref | split("/")[-1]' <<<"$refs" |
-            grep -E "^${major}[.][0-9]+[.][0-9]+$" | sort -V | tail -n1)
-          [[ $latest == "v$VERSION" ]] || exit 0
-          if jq -e --arg ref "refs/tags/$major" 'any(.[]; .ref == $ref)' <<<"$refs" >/dev/null; then
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$major" -f sha="$GITHUB_SHA" -F force=true
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$major")
+          if jq -e --arg ref "refs/heads/$major" 'any(.[]; .ref == $ref)' <<<"$refs" >/dev/null; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/heads/$major" -f sha="$GITHUB_SHA" -F force=false
           else
-            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$major" -f sha="$GITHUB_SHA"
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/heads/$major" -f sha="$GITHUB_SHA"
           fi
 
   packagist:

@@ -117,4 +117,3 @@ jobs:
       artifact: module
       profile: jcb
       sarif: true
-

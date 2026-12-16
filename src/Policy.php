@@ -23,7 +23,8 @@ final readonly class Policy
 
     public function __construct(array $options = [])
     {
-        if (array_diff(array_keys($options), ['profile', 'fail-on', 'php', 'joomla', 'deep', 'recursive', 'rules'])) {
+        if (in_array(null, $options, true)
+            || array_diff(array_keys($options), ['profile', 'fail-on', 'php', 'joomla', 'deep', 'recursive', 'rules'])) {
             throw new InvalidArgumentException('Unsupported configuration key.');
         }
         $profile = $options['profile'] ?? 'recommended';

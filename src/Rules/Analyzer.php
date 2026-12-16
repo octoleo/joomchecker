@@ -55,8 +55,8 @@ final class Analyzer
             // Before compilation the guard is PHP, but the text after ###BOM###
             // can have PHP blocks that only balance after placeholder expansion.
             if (preg_match('~^(?:admin/)?compiler/joomla_\d+/~', $local)
-                && preg_match('~defined\([\'"]_JCB_TEMPLATE[\'"]\)\s+or\s+die;\s*\?>\s*(?=###BOM###)~', $data, $guard, PREG_OFFSET_CAPTURE)) {
-                $data = substr($data, 0, $guard[0][1] + strlen($guard[0][0]));
+                && preg_match('~\?>\s*###BOM###~', $data, $marker, PREG_OFFSET_CAPTURE)) {
+                $data = substr($data, 0, $marker[0][1] + 2);
             }
             if (preg_match('~(?:generated|built|compiled|created)\s+(?:by|with|using)\s+(?:Joomla Component Builder|JCB)\b~i', substr($data, 0, 2048))
                 || str_contains($data, 'The power autoloader for this project (JPATH_')

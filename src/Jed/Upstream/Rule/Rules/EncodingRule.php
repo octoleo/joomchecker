@@ -16,7 +16,6 @@ use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Helper\CheckerHelper;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * EncodingRule checks if base64 encoding is used in extension files.
  *

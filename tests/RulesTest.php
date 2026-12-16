@@ -73,6 +73,11 @@ defined('_JCB_TEMPLATE') or die;
 try { ?>
 <?php new Super___template___Power(); } finally {} ?>
 CODE);
+        $this->write('admin/compiler/joomla_3/default.php', <<<'CODE'
+<?php defined('_JEXEC') or die('Restricted access'); ?>
+###BOM###
+<?php echo 'COM_###COMPONENT###_TITLE'; ?>
+CODE);
         $report = $this->scan();
         self::assertSame(['jcb.power.unresolved', 'jcb.power.unresolved'], array_column($report['findings'], 'rule'));
         self::assertSame([4, 5], array_column($report['findings'], 'line'));

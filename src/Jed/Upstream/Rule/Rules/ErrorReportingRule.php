@@ -17,7 +17,6 @@ use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Helper\CheckerHelper;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * ErrorReportingRule searches all files for the PHP error_reporting() function.
  *

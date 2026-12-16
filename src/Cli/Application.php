@@ -69,20 +69,27 @@ final class Application
                 throw new InvalidArgumentException('Expected json, markdown or sarif format.');
             }
             $options = $this->policy($input);
+            $sources = $input->getArgument('sources');
             $outputs = [];
             foreach (['output' => $format, 'summary' => 'markdown', 'sarif' => 'sarif'] as $key => $type) {
                 $path = $input->getOption($key);
                 if ($path !== null) {
+                    if ($path === '' || str_contains($path, '://')) {
+                        throw new InvalidArgumentException('Expected a local output path.');
+                    }
                     $directory = realpath(dirname($path));
                     $target = $directory . DIRECTORY_SEPARATOR . basename($path);
-                    if ($path === '' || !$directory || !is_dir($directory) || isset($outputs[$target])
-                        || is_link($path) || (file_exists($path) && !is_file($path)) || str_contains($path, '://')) {
+                    if (!$directory || !is_dir($directory) || isset($outputs[$target])
+                        || is_link($path) || (file_exists($path) && !is_file($path))) {
                         throw new InvalidArgumentException('Use distinct local report paths in existing directories.');
+                    }
+                    if (is_file($target)) {
+                        $this->protectInputs($target, $sources, $input->getOption('config'));
                     }
                     $outputs[$target] = $type;
                 }
             }
-            $report = (new Checker())->check($input->getArgument('sources'), $options);
+            $report = (new Checker())->check($sources, $options);
         } catch (ExceptionInterface) {
             return self::diagnostic('Invalid command arguments. See joomchecker --help.', 2);
         } catch (InvalidArgumentException|JsonException $e) {
@@ -119,6 +126,9 @@ final class Application
                 } catch (RuntimeException $e) {
                     self::diagnostic($e->getMessage(), 5);
                     $failed = true;
+                } catch (Throwable) {
+                    self::diagnostic('Unable to deliver the report.', 5);
+                    $failed = true;
                 }
             }
         }
@@ -128,6 +138,19 @@ final class Application
         }
 
         return $failed ? 5 : (int) ($report['status'] === 'failed');
+    }
+
+    private function protectInputs(string $target, array $sources, ?string $config): void
+    {
+        if (($config !== null && realpath($config) === $target) || strtolower(pathinfo($target, PATHINFO_EXTENSION)) === 'zip') {
+            throw new InvalidArgumentException('A report would overwrite a policy or package.');
+        }
+        foreach ($sources as $source) {
+            if (!str_contains($source, '://') && (realpath($source) === $target
+                || (!file_exists($source) && in_array($target, array_map('realpath', glob($source) ?: []), true)))) {
+                throw new InvalidArgumentException('A report would overwrite an input file.');
+            }
+        }
     }
 
     private function policy(ArgvInput $input): array

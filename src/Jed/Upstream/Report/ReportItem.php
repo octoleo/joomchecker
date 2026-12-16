@@ -11,7 +11,6 @@
 // Adapted for JoomChecker on 2026-12-16. See docs/jed.md.
 namespace Octoleo\JoomChecker\Jed\Upstream\Report;
 
-
 /**
  * Represents an item in a report with various attributes to describe its type, location, and details.
  *

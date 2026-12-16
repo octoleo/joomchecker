@@ -15,7 +15,6 @@ use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 use Joomla\Filesystem\Folder;
 
-
 /**
  * LanguageRule validates language INI files.
  *

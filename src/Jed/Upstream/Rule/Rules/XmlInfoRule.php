@@ -19,7 +19,6 @@ use Octoleo\JoomChecker\Jed\Upstream\Helper\CheckerHelper;
 use Octoleo\JoomChecker\Jed\Upstream\Report\Report;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * XmlInfoRule searches all XML manifests for specific tags.
  *

@@ -15,7 +15,6 @@ use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 use SimpleXMLElement;
 
-
 /**
  * XmlManifestRule validates all XML manifests against DTD-like rules.
  *
@@ -166,10 +165,6 @@ class XmlManifestRule extends AbstractRule
         }
 
         $jsonFilename = self::DATA_DIR . 'xmlmanifest/dtd_' . $type . '.json';
-
-        if (! is_file($jsonFilename)) {
-            return true;
-        }
 
         if ((string)$xml['method'] !== 'upgrade') {
             $this->report->addWarning($file, Text::_('COM_JEDCHECKER_MANIFEST_MISSED_METHOD_UPGRADE'));
@@ -322,7 +317,7 @@ class XmlManifestRule extends AbstractRule
                 }
         }
 
-        $data               = json_decode(file_get_contents($jsonFilename), true);
+        $data               = json_decode(file_get_contents($jsonFilename), true, flags: JSON_THROW_ON_ERROR);
         $this->DTDNodeRules = $data['nodes'];
         $this->DTDAttrRules = $data['attributes'];
 

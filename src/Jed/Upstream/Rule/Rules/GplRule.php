@@ -16,7 +16,6 @@ namespace Octoleo\JoomChecker\Jed\Upstream\Rule\Rules;
 use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * GplRule searches all files for GPL/compatible Licenses.
  *

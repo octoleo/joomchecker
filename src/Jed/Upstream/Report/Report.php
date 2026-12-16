@@ -16,7 +16,6 @@ namespace Octoleo\JoomChecker\Jed\Upstream\Report;
 
 use Joomla\Filesystem\Path;
 
-
 /**
  * Report collects JEDChecker rule results and returns structured data.
  *

@@ -17,7 +17,6 @@ namespace Octoleo\JoomChecker\Jed\Upstream\Rule\Rules;
 use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * JexecRule searches all files for the _JEXEC guard which prevents direct file access.
  *

@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/octoleo/joomchecker/v1.0.0/resources/report.schema.json",
+  "title": "JoomChecker JSON report v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "checker", "policy", "status", "summary", "packages", "errors"],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "ruleset", "jed_reference"],
+      "properties": {
+        "name": {
+          "const": "joomchecker"
+        },
+        "version": {"type": "string"},
+        "ruleset": {"type": "string"},
+        "jed_reference": {"type": "string"}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "fail_on", "joomla", "php", "deep", "rules"],
+      "properties": {
+        "profile": {
+          "enum": ["jed", "recommended", "jcb", "strict", "custom"]
+        },
+        "fail_on": {
+          "enum": ["error", "warning", "notice", "never"]
+        },
+        "joomla": {"type": "string"},
+        "php": {"type": "string"},
+        "deep": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": ["off", "error", "warning", "notice", "info"]
+          }
+        }
+      }
+    },
+    "status": {"$ref": "#/$defs/status"},
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packages", "extensions", "errors", "warnings", "notices", "compatibility", "info", "incomplete_rules"],
+      "properties": {
+        "packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extensions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notices": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "compatibility": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "info": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete_rules": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/package"}
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage", "source", "message"],
+        "properties": {
+          "stage": {
+            "enum": ["input", "rule"]
+          },
+          "source": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "status": {
+      "enum": ["passed", "failed", "incomplete"]
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "sha256", "status", "rules", "findings", "extensions"],
+      "properties": {
+        "source": {"type": "string"},
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {"$ref": "#/$defs/status"},
+        "rules": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "findings": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/finding"}
+        },
+        "extensions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/extension"}
+        }
+      }
+    },
+    "extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "name", "type", "version", "generator", "status", "findings"],
+      "properties": {
+        "path": {"type": "string"},
+        "name": {"type": "string"},
+        "type": {"type": "string"},
+        "version": {"type": "string"},
+        "generator": {
+          "enum": ["unknown", "jcb"]
+        },
+        "status": {"$ref": "#/$defs/status"},
+        "findings": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/finding"}
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "severity", "file", "line", "message"],
+      "properties": {
+        "rule": {"type": "string"},
+        "severity": {
+          "enum": ["error", "warning", "compatibility", "notice", "info"]
+        },
+        "file": {"type": "string"},
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "message": {"type": "string"}
+      }
+    }
+  }
+}

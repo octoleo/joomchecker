@@ -15,7 +15,6 @@ use Octoleo\JoomChecker\Jed\Text;
 use Octoleo\JoomChecker\Jed\Upstream\Helper\CheckerHelper;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 
-
 /**
  * PhpRule checks for PHP compatibility issues — deprecated and removed functions.
  *
@@ -211,21 +210,7 @@ class PhpRule extends AbstractRule
     {
         $deprecatedFile = self::DATA_DIR . 'php_deprecated.json';
 
-        if (! file_exists($deprecatedFile)) {
-            return;
-        }
-
-        $jsonContent = file_get_contents($deprecatedFile);
-
-        if ($jsonContent === false) {
-            return;
-        }
-
-        $sections = json_decode($jsonContent, true);
-
-        if (! \is_array($sections)) {
-            return;
-        }
+        $sections = json_decode(file_get_contents($deprecatedFile), true, flags: JSON_THROW_ON_ERROR);
 
         foreach ($sections as $sectionName => $patterns) {
             $newTest        = new \stdClass();

@@ -19,7 +19,6 @@ use Octoleo\JoomChecker\Jed\Upstream\Helper\CheckerHelper;
 use Octoleo\JoomChecker\Jed\Upstream\Rule\AbstractRule;
 use Joomla\Filesystem\Folder;
 
-
 /**
  * JamssRule attempts to identify deprecated code, unsafe code, leftover stuff.
  *
