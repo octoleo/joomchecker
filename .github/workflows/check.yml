@@ -1,0 +1,184 @@
+name: Check Joomla extensions
+
+on:
+  workflow_dispatch:
+    inputs: &check-inputs
+      source:
+        description: Local path, ZIP glob or HTTPS URL. Leave empty when using an artifact.
+        type: string
+      artifact:
+        description: Name of a GitHub Actions artifact containing the extension packages.
+        type: string
+      run-id:
+        description: Run ID for an artifact from another run.
+        type: string
+      repository:
+        description: Artifact repository in owner/repo form, if different from the caller.
+        type: string
+      config:
+        description: JSON policy path in the caller repository.
+        type: string
+      profile:
+        description: Choose jed, recommended, strict, jcb or custom.
+        type: string
+      fail-on:
+        description: Choose error, warning, notice or never. Leave blank for the default.
+        type: string
+      joomla:
+        description: Target Joomla version.
+        type: string
+      php:
+        description: Target PHP version.
+        type: string
+      recursive:
+        description: Search subdirectories.
+        type: boolean
+        default: false
+      deep:
+        description: Enable the JED deep scan.
+        type: boolean
+        default: false
+      sarif:
+        description: Include SARIF in the report artifact.
+        type: boolean
+        default: false
+      report-name:
+        description: Unique artifact name for this report.
+        type: string
+        default: joomchecker-report
+      deliver:
+        description: Send JSON to the webhook or email recipient configured in secrets.
+        type: boolean
+        default: false
+
+  workflow_call:
+    inputs: *check-inputs
+    secrets:
+      JOOMCHECKER_ARTIFACT_TOKEN:
+        description: Token with Actions read access to another repository.
+      JOOMCHECKER_TOKEN:
+        description: Download token restricted by the JOOMCHECKER_TRUSTED_HOSTS repository variable.
+      JOOMCHECKER_REPORT_URL:
+        description: Trusted JSON webhook URL.
+      JOOMCHECKER_REPORT_TOKEN:
+        description: Webhook authentication token.
+      JOOMCHECKER_EMAIL:
+        description: Email recipient.
+      JOOMCHECKER_MAILER_DSN:
+        description: SMTP credentials and host.
+      JOOMCHECKER_MAIL_FROM:
+        description: SMTP sender address.
+    outputs:
+      status:
+        description: Check outcome.
+        value: ${{ jobs.check.outputs.status }}
+      exit-code:
+        description: CLI exit code.
+        value: ${{ jobs.check.outputs.exit-code }}
+      extensions:
+        description: Number of extensions checked.
+        value: ${{ jobs.check.outputs.extensions }}
+      errors:
+        description: Error count.
+        value: ${{ jobs.check.outputs.errors }}
+      warnings:
+        description: Warning count.
+        value: ${{ jobs.check.outputs.warnings }}
+      notices:
+        description: Notice count.
+        value: ${{ jobs.check.outputs.notices }}
+      incomplete-rules:
+        description: Rule execution failures.
+        value: ${{ jobs.check.outputs.incomplete-rules }}
+      artifact-id:
+        description: Report artifact ID.
+        value: ${{ jobs.check.outputs.artifact-id }}
+      artifact-url:
+        description: Report artifact URL.
+        value: ${{ jobs.check.outputs.artifact-url }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+      exit-code: ${{ steps.check.outputs.exit-code }}
+      extensions: ${{ steps.check.outputs.extensions }}
+      errors: ${{ steps.check.outputs.errors }}
+      warnings: ${{ steps.check.outputs.warnings }}
+      notices: ${{ steps.check.outputs.notices }}
+      incomplete-rules: ${{ steps.check.outputs.incomplete-rules }}
+      artifact-id: ${{ steps.check.outputs.artifact-id }}
+      artifact-url: ${{ steps.check.outputs.artifact-url }}
+    steps:
+      - name: Validate delivery and repository paths
+        shell: bash
+        env:
+          JC_SOURCE: ${{ inputs.source }}
+          JC_CONFIG: ${{ inputs.config }}
+          MISSING_DESTINATION: ${{ inputs.deliver && !secrets.JOOMCHECKER_REPORT_URL && !secrets.JOOMCHECKER_EMAIL }}
+        run: |
+          if [[ $MISSING_DESTINATION == true ]]; then
+            echo '::error::Set JOOMCHECKER_REPORT_URL or JOOMCHECKER_EMAIL for delivery.'
+            exit 2
+          fi
+          for path in "$JC_SOURCE" "$JC_CONFIG"; do
+            if [[ $path == /* || "/$path/" == */../* ]]; then
+              echo '::error::Use paths relative to the caller repository.'
+              exit 2
+            fi
+          done
+
+      - name: Check out the exact JoomChecker revision defining this job
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: checker
+          persist-credentials: false
+
+      - name: Check out the caller for local sources and configuration
+        id: caller
+        if: inputs.config != '' || (inputs.artifact == '' && !startsWith(inputs.source, 'https://'))
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Run JoomChecker
+        uses: ./checker
+        id: check
+        with:
+          working-directory: ${{ steps.caller.outcome == 'success' && 'project' || '.' }}
+          source: ${{ inputs.source }}
+          artifact: ${{ inputs.artifact }}
+          run-id: ${{ inputs.run-id }}
+          repository: ${{ inputs.repository }}
+          github-token: ${{ secrets.JOOMCHECKER_ARTIFACT_TOKEN }}
+          config: ${{ inputs.config }}
+          profile: ${{ inputs.profile }}
+          fail-on: ${{ inputs.fail-on }}
+          joomla: ${{ inputs.joomla }}
+          php: ${{ inputs.php }}
+          recursive: ${{ inputs.recursive }}
+          deep: ${{ inputs.deep }}
+          sarif: ${{ inputs.sarif }}
+          report-name: ${{ inputs.report-name }}
+          auth-header: ${{ vars.JOOMCHECKER_AUTH_HEADER }}
+          auth-scheme: ${{ vars.JOOMCHECKER_AUTH_SCHEME }}
+          report-header: ${{ vars.JOOMCHECKER_REPORT_HEADER }}
+          report-scheme: ${{ vars.JOOMCHECKER_REPORT_SCHEME }}
+          report-url: ${{ inputs.deliver && secrets.JOOMCHECKER_REPORT_URL || '' }}
+          email: ${{ inputs.deliver && secrets.JOOMCHECKER_EMAIL || '' }}
+        env:
+          JOOMCHECKER_TRUSTED_HOSTS: ${{ vars.JOOMCHECKER_TRUSTED_HOSTS }}
+          JOOMCHECKER_PRIVATE_HOSTS: ${{ vars.JOOMCHECKER_PRIVATE_HOSTS }}
+          JOOMCHECKER_TOKEN: ${{ startsWith(inputs.source, 'https://') && secrets.JOOMCHECKER_TOKEN || '' }}
+          JOOMCHECKER_REPORT_TOKEN: ${{ inputs.deliver && secrets.JOOMCHECKER_REPORT_TOKEN || '' }}
+          JOOMCHECKER_MAILER_DSN: ${{ inputs.deliver && secrets.JOOMCHECKER_MAILER_DSN || '' }}
+          JOOMCHECKER_MAIL_FROM: ${{ inputs.deliver && secrets.JOOMCHECKER_MAIL_FROM || '' }}

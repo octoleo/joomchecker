@@ -1,0 +1,193 @@
+name: JoomChecker
+description: Check Joomla extensions, installation packages and JCB builds. Publish JSON, Markdown and optional SARIF.
+author: OctoLeo
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  source:
+    description: Local ZIP, directory, quoted glob or HTTPS URL. Defaults to the current directory without an artifact.
+  working-directory:
+    description: Resolve local sources and configuration relative to this directory.
+    default: '.'
+  artifact:
+    description: Download a named GitHub Actions artifact instead of using source.
+  run-id:
+    description: GitHub run ID for an artifact from another workflow run.
+  repository:
+    description: Owner/repository containing the artifact, if different from the current repository.
+  github-token:
+    description: Token with actions read access to a different run or repository. Defaults to the job token.
+  profile:
+    description: Choose jed, recommended, strict, jcb or custom. Omit to use configuration or CLI defaults.
+  fail-on:
+    description: Choose error, warning, notice or never. Omit to use the profile or configuration default.
+  php:
+    description: Target PHP version for compatibility checks.
+  joomla:
+    description: Target Joomla version for compatibility checks.
+  config:
+    description: Path to a JoomChecker JSON policy file.
+  recursive:
+    description: Search subdirectories for installable extensions.
+    default: 'false'
+  deep:
+    description: Enable the JED deep scan.
+    default: 'false'
+  auth-header:
+    description: Download token header. Defaults to Authorization.
+  auth-scheme:
+    description: Download token prefix. Defaults to Bearer for Authorization and empty for custom headers.
+  report-url:
+    description: Trusted HTTPS endpoint that should receive the JSON report.
+  report-header:
+    description: Report token header. Defaults to Authorization.
+  report-scheme:
+    description: Report token prefix. Defaults to Bearer for Authorization and empty for custom headers.
+  email:
+    description: Trusted email recipient. Configure SMTP through JOOMCHECKER_MAILER_DSN and JOOMCHECKER_MAIL_FROM.
+  sarif:
+    description: Also produce a SARIF 2.1.0 file.
+    default: 'false'
+  upload-report:
+    description: Save the reports as a GitHub Actions artifact.
+    default: 'true'
+  report-name:
+    description: Unique report artifact name in this run.
+    default: joomchecker-report
+  setup-php:
+    description: Set up PHP 8.4 and Composer. Disable to keep an existing compatible runner setup.
+    default: 'true'
+
+outputs:
+  status:
+    description: Check outcome (passed, failed or incomplete).
+    value: ${{ steps.scan.outputs.status }}
+  exit-code:
+    description: Numeric CLI exit code, including delivery errors.
+    value: ${{ steps.scan.outputs.exit-code }}
+  errors:
+    description: Number of error findings.
+    value: ${{ steps.scan.outputs.errors }}
+  warnings:
+    description: Number of warning findings.
+    value: ${{ steps.scan.outputs.warnings }}
+  notices:
+    description: Number of notice findings.
+    value: ${{ steps.scan.outputs.notices }}
+  extensions:
+    description: Number of extensions checked.
+    value: ${{ steps.scan.outputs.extensions }}
+  incomplete-rules:
+    description: Number of rule execution failures.
+    value: ${{ steps.scan.outputs.incomplete-rules }}
+  report:
+    description: Absolute path to the JSON report on this runner.
+    value: ${{ steps.scan.outputs.report }}
+  summary:
+    description: Absolute path to the Markdown summary on this runner.
+    value: ${{ steps.scan.outputs.summary }}
+  sarif:
+    description: Absolute path to the SARIF file when requested.
+    value: ${{ steps.scan.outputs.sarif }}
+  artifact-id:
+    description: GitHub ID of the uploaded report artifact.
+    value: ${{ steps.upload.outputs.artifact-id }}
+  artifact-url:
+    description: GitHub URL for downloading the report artifact.
+    value: ${{ steps.upload.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up the checker runtime
+      if: inputs.setup-php == 'true'
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      with:
+        php-version: '8.4'
+        extensions: curl, dom, fileinfo, mbstring, openssl, simplexml, tokenizer, zip
+        tools: composer:v2
+        coverage: none
+      env:
+        JOOMCHECKER_TOKEN: ''
+        JOOMCHECKER_REPORT_TOKEN: ''
+        JOOMCHECKER_MAILER_DSN: ''
+
+    - name: Install JoomChecker outside the project
+      id: install
+      shell: bash
+      env:
+        JC_ACTION_REF: ${{ github.action_ref }}
+        JC_REPOSITORY: ${{ github.action_repository }}
+        JC_SOURCE: ${{ inputs.source }}
+        JC_ARTIFACT: ${{ inputs.artifact }}
+        JC_RUN_ID: ${{ inputs.run-id }}
+        JC_ARTIFACT_REPOSITORY: ${{ inputs.repository }}
+        JOOMCHECKER_TOKEN: ''
+        JOOMCHECKER_REPORT_TOKEN: ''
+        JOOMCHECKER_MAILER_DSN: ''
+      run: bash "$GITHUB_ACTION_PATH/tools/action.sh" install
+
+    - name: Download the extension artifact
+      if: inputs.artifact != ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ steps.install.outputs.work }}/input
+        github-token: ${{ inputs.run-id && (inputs.github-token || github.token) || '' }}
+        repository: ${{ inputs.repository || github.repository }}
+        run-id: ${{ inputs.run-id || github.run_id }}
+        digest-mismatch: error
+      env:
+        JOOMCHECKER_TOKEN: ''
+        JOOMCHECKER_REPORT_TOKEN: ''
+        JOOMCHECKER_MAILER_DSN: ''
+
+    - name: Check extensions and collect results
+      id: scan
+      shell: bash
+      env:
+        JC_WORK: ${{ steps.install.outputs.work }}
+        JC_CLI: ${{ steps.install.outputs.cli }}
+        JC_SOURCE: ${{ inputs.source }}
+        JC_DIRECTORY: ${{ inputs.working-directory }}
+        JC_ARTIFACT: ${{ inputs.artifact }}
+        JC_PROFILE: ${{ inputs.profile }}
+        JC_FAIL_ON: ${{ inputs.fail-on }}
+        JC_PHP: ${{ inputs.php }}
+        JC_JOOMLA: ${{ inputs.joomla }}
+        JC_CONFIG: ${{ inputs.config }}
+        JC_RECURSIVE: ${{ inputs.recursive }}
+        JC_DEEP: ${{ inputs.deep }}
+        JC_AUTH_HEADER: ${{ inputs.auth-header }}
+        JC_AUTH_SCHEME: ${{ inputs.auth-scheme }}
+        JC_REPORT_URL: ${{ inputs.report-url }}
+        JC_REPORT_HEADER: ${{ inputs.report-header }}
+        JC_REPORT_SCHEME: ${{ inputs.report-scheme }}
+        JC_EMAIL: ${{ inputs.email }}
+        JC_SARIF: ${{ inputs.sarif }}
+      run: bash "$GITHUB_ACTION_PATH/tools/action.sh" scan
+
+    - name: Preserve the reports
+      if: ${{ !cancelled() && inputs.upload-report == 'true' && steps.scan.outputs.report != '' }}
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        path: |
+          ${{ steps.scan.outputs.report }}
+          ${{ steps.scan.outputs.summary }}
+          ${{ steps.scan.outputs.sarif }}
+        name: ${{ inputs.report-name }}
+        if-no-files-found: error
+      env:
+        JOOMCHECKER_TOKEN: ''
+        JOOMCHECKER_REPORT_TOKEN: ''
+        JOOMCHECKER_MAILER_DSN: ''
+
+    - name: Apply the exit code after publishing results
+      if: ${{ !cancelled() && steps.scan.outputs.exit-code != '' }}
+      shell: bash
+      env:
+        JC_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "$JC_EXIT_CODE"
