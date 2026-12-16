@@ -1,0 +1,66 @@
+name: Monitor Joomla extension requirements
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '32 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jed-review
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.repository == 'octoleo/joomchecker' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      snapshot: ${{ steps.diff.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare published rules, development changes, tests and checklist
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/jed-watch.sh > "$RUNNER_TEMP/watch.json"
+          if ! cmp -s tools/jed-watch.json "$RUNNER_TEMP/watch.json"; then
+            echo "snapshot=$(base64 -w0 "$RUNNER_TEMP/watch.json")" >> "$GITHUB_OUTPUT"
+          fi
+
+  review:
+    if: needs.compare.outputs.snapshot != ''
+    needs: compare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Propose the new reference snapshot for human review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT: ${{ needs.compare.outputs.snapshot }}
+        run: |
+          # A dedicated branch per snapshot avoids rewriting a maintainer's work.
+          branch=automation/jed-$(printf '%s' "$SNAPSHOT" | sha256sum | cut -c1-16)
+          repo="repos/$GITHUB_REPOSITORY"
+          if ! gh api "$repo/git/ref/heads/$branch" >/dev/null 2>&1; then
+            gh api --silent --method POST "$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$GITHUB_SHA"
+          fi
+          file="$repo/contents/tools/jed-watch.json"
+          current=$(gh api "$file?ref=$branch")
+          if [[ "$(jq -r .content <<< "$current" | tr -d '\n')" != "$SNAPSHOT" ]]; then
+            gh api --silent --method PUT "$file" -f branch="$branch" -f sha="$(jq -r .sha <<< "$current")" \
+              -f message='Record upstream JED changes for review' -f content="$SNAPSHOT"
+          fi
+          if [[ -z "$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --head "$branch" --json number --jq '.[0].number // empty')" ]]; then
+            gh pr create --draft --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+              --title 'Review changes to JED Checker and submission requirements' \
+              --body 'This changes monitoring metadata only. Review the changed paths, [JED releases](https://github.com/joomla-extensions/jedchecker/releases), [development changes](https://github.com/joomla-extensions/jedchecker/tree/develop) and [submission checklist](https://extensions.joomla.org/support/knowledgebase/submission-requirements/jed-entries-checklists/). Follow docs/jed.md and add any required rule, fixture, version and documentation changes before merging.'
+          fi

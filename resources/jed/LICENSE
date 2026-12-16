@@ -1,0 +1,19 @@
+JoomChecker includes adapted rule code and data from Joomla JED Checker 3.4.0.
+https://github.com/joomla-extensions/jedchecker/tree/27e35c6516ec47066f7dc2a861f5a9a9fa33835a
+
+Copyright (C) 2017 - 2026 Open Source Matters, Inc. All rights reserved.
+Copyright (C) 2008 - 2016 compojoom.com. All rights reserved.
+The individual notices, author credits and GPL version 2 or later declarations
+are retained in the source and rule data. The repository README specifies
+GNU General Public License version 3 or later for the combined work.
+JoomChecker distributes the adapted work under GPL version 3 or later.
+Changes made by OctoLeo on 2026-12-16 include standalone execution,
+target version selection, input handling, reporting and performance improvements.
+
+The Joomla language key lists derive from the English site and administrator
+joomla.ini and lib_joomla.ini files in https://github.com/joomla/joomla-cms
+at releases 4.4.14, 5.4.0 and 6.0.0. Only key names are retained.
+Joomla! Project. (C) 2005 Open Source Matters, Inc. https://www.joomla.org
+GNU General Public License version 2 or later.
+
+See the project LICENSE for the complete GNU General Public License version 3.

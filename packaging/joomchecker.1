@@ -1,0 +1,104 @@
+.TH JOOMCHECKER 1 "2026-12-16" "OctoLeo" "User Commands"
+.SH NAME
+joomchecker \- check Joomla extensions and installation packages
+.SH SYNOPSIS
+.B joomchecker check
+.RI [ options ]
+.IR source ...
+.br
+.B joomchecker
+.RB [ \-\-help " | " \-\-version ]
+.SH DESCRIPTION
+Inspect Joomla installation archives, extension directories and packages
+containing multiple extensions.
+Use a path, quoted glob or HTTPS URL for each source.
+The checks inspect files without installing the extensions or running their PHP.
+.SH OPTIONS
+.TP
+.BI \-\-profile= profile
+Select jed, recommended, strict, jcb or custom.
+.TP
+.BI \-\-config= path
+Load a configuration file.
+.TP
+.BI \-\-fail\-on= level
+Select the threshold that fails the check.
+Allowed values are error, warning, notice and never.
+.TP
+.BI \-\-joomla= version
+Set the target Joomla version.
+.TP
+.BI \-\-php= version
+Set the target PHP version.
+.TP
+.B \-\-recursive
+Search nested directories for extensions.
+.TP
+.B \-\-deep
+Enable additional deep checks.
+.TP
+.BI \-\-format= format
+Select json, markdown or sarif.
+.TP
+.BI \-\-output= path
+Write the report to a file.
+.TP
+.BI \-\-summary= path
+Save the Markdown summary as an additional file.
+.TP
+.BI \-\-sarif= path
+Save a SARIF report as an additional file.
+.TP
+.BI \-\-report\-url= url
+Send the JSON report to the configured HTTPS endpoint.
+.TP
+.BI \-\-email= address
+Send the report by email.
+.TP
+.B \-\-help
+Show command help and defaults.
+.TP
+.B \-\-version
+Print the installed version.
+.SH ENVIRONMENT
+.TP
+.BR JOOMCHECKER_TOKEN ", " JOOMCHECKER_TRUSTED_HOSTS
+Provide a download credential and comma-separated list of trusted hosts.
+Include the port for nonstandard HTTPS ports.
+.TP
+.BR JOOMCHECKER_AUTH_HEADER ", " JOOMCHECKER_AUTH_SCHEME
+Choose the header and prefix for download authentication.
+.TP
+.BR JOOMCHECKER_REPORT_TOKEN ", " JOOMCHECKER_REPORT_HEADER ", " JOOMCHECKER_REPORT_SCHEME
+Configure a separate credential, header and prefix for report delivery.
+.TP
+.BR JOOMCHECKER_MAILER_DSN ", " JOOMCHECKER_MAIL_FROM
+Choose an SMTP server with TLS and a sender address for email.
+.TP
+.BR JOOMCHECKER_PRIVATE_HOSTS ", " JOOMCHECKER_CA_FILE
+Allow specific private HTTPS hosts and use a trusted CA bundle.
+.SH EXAMPLES
+Check a package and save a JSON report.
+.PP
+.nf
+joomchecker check pkg_example.zip \-\-format=json \-\-output=report.json
+.fi
+.PP
+Check the release archives built with Joomla Component Builder.
+.PP
+.nf
+joomchecker check 'dist/*.zip' \-\-profile=jcb
+.fi
+.SH EXIT STATUS
+0 means the selected policy passed.
+1 means the findings reached its failure threshold.
+2 indicates invalid input or configuration.
+3 indicates a download or archive failure.
+4 indicates an incomplete check.
+5 indicates report delivery failure.
+.SH SEE ALSO
+.BR php (1)
+.PP
+.UR https://github.com/octoleo/joomchecker
+JoomChecker documentation
+.UE

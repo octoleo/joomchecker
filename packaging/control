@@ -1,0 +1,12 @@
+Package: joomchecker
+Architecture: all
+Section: devel
+Priority: optional
+Maintainer: Llewellyn van der Merwe <llewellyn@vdm.io>
+Depends: php-cli (>= 2:8.2), php-common, php-xml, php-curl, php-mbstring, php-zip, ca-certificates
+Recommends: bash-completion, man-db
+Homepage: https://github.com/octoleo/joomchecker
+Description: Check Joomla extensions and installation packages
+ JoomChecker examines Joomla archives and directories with JED and
+ Joomla Component Builder checks. It produces machine-readable results
+ for release automation and human-readable reports for maintainers.
