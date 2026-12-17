@@ -4,6 +4,8 @@ Check Joomla extensions before shipping them. JoomChecker reads a ZIP, an extrac
 
 The same PHP library powers the CLI, GitHub Action, reusable workflow, PHAR and Ubuntu package. It includes the 14 rule families from JED Checker 3.4.0, structural package validation and optional Joomla Component Builder checks.
 
+[Install on Ubuntu](#ubuntu-with-apt) · [Install with Composer](#composer) · [Download the PHAR](docs/distribution.md#standalone-phar)
+
 ## GitHub Actions
 
 Add this step after building your extension. The action writes a job summary, exposes step outputs and uploads the report even when a finding fails the build.
@@ -29,13 +31,60 @@ Use `octoleo/joomchecker/.github/workflows/check.yml@v1` as a job to check a pre
 
 ## Installation
 
-On Ubuntu 24.04 or 26.04 with the signed OctoLeo APT source configured, run
+### Ubuntu with APT
+
+The [JoomChecker package on VDM](https://get.vastdevelopmentmethod.com/octoleo/-/packages/debian/joomchecker) supports Ubuntu **24.04 LTS** (`noble`) and **26.04 LTS** (`resolute`). If you already use the OctoLeo APT repository, [skip to the install command](#install-joomchecker).
+
+#### Add the OctoLeo repository
+
+Run this block once in Bash. It selects your Ubuntu release and checks the [signing key fingerprint](packaging/vdm-apt-fingerprint) before adding the source. You don't need Git or a checkout.
 
 ```bash
+(
+set -euo pipefail
+. /etc/os-release
+case "$ID/$VERSION_ID/$VERSION_CODENAME" in
+    ubuntu/24.04/noble|ubuntu/26.04/resolute) ;;
+    *) echo "JoomChecker requires Ubuntu 24.04 or 26.04 for APT." >&2; exit 1 ;;
+esac
+
 sudo apt update
-sudo apt install joomchecker
+sudo apt install -y ca-certificates curl gnupg
+repo=https://get.vastdevelopmentmethod.com/api/packages/octoleo/debian
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+curl -fsSL --proto '=https' "$repo/repository.key" -o "$tmp/key.asc"
+gpg --batch --homedir "$tmp" --dearmor -o "$tmp/key.gpg" "$tmp/key.asc"
+fingerprint=$(gpg --batch --homedir "$tmp" --show-keys --with-colons "$tmp/key.gpg" |
+    awk -F: '$1=="pub" {primary=1} $1=="fpr" && primary {print $10; primary=0}')
+if [[ $fingerprint != D7AACCAC6EDB97EF1906EB46248D29AAC16BBD7F ]]; then
+    echo "Unexpected OctoLeo signing key. Stopping." >&2
+    exit 1
+fi
+
+sudo install -Dm644 "$tmp/key.gpg" /etc/apt/keyrings/vdm-octoleo.gpg
+sudo tee /etc/apt/sources.list.d/vdm-octoleo.sources >/dev/null <<EOF
+Types: deb
+URIs: $repo
+Suites: $VERSION_CODENAME
+Components: main
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/vdm-octoleo.gpg
+EOF
+)
+```
+
+#### Install JoomChecker
+
+```bash
+sudo apt update &&
+sudo apt install joomchecker &&
 joomchecker --version
 ```
+
+APT installs the PHP dependencies, manual page and Bash completion. Run `man joomchecker` for usage or see the [Ubuntu guide](docs/distribution.md#ubuntu) for verification, upgrades and troubleshooting.
+
+### Composer
 
 For an existing Composer project, install the CLI as a development dependency.
 
@@ -44,7 +93,7 @@ composer require --dev octoleo/joomchecker
 vendor/bin/joomchecker --help
 ```
 
-The [installation guide](docs/distribution.md) covers first-time APT setup, Composer through a direct Git repository, standalone PHAR downloads, provenance verification and publishing.
+The [installation guide](docs/distribution.md) also covers global Composer installs, direct Git installs, standalone PHAR downloads, provenance verification and publishing.
 
 ## Command line
 
