@@ -2,27 +2,73 @@
 
 ## Ubuntu
 
-Ubuntu 24.04 Noble and 26.04 Resolute share one architecture-independent Debian package. If your machine already uses the signed OctoLeo feed, run `sudo apt update` and `sudo apt install joomchecker`.
+VDM publishes [JoomChecker](https://get.vastdevelopmentmethod.com/octoleo/-/packages/debian/joomchecker/versions) in the shared OctoLeo APT repository. Both Ubuntu releases use the same architecture-independent package (`all`).
 
-On a new machine, run these commands from a trusted checkout of the release.
+| Ubuntu release | APT suite | Component |
+| --- | --- | --- |
+| 24.04 LTS | `noble` | `main` |
+| 26.04 LTS | `resolute` | `main` |
+
+### Set up the repository once
+
+If you already added OctoLeo through the [VDM setup guide](https://get.vastdevelopmentmethod.com/explore/organizations?view=install&owner=octoleo&format=debian&package=joomchecker) or another OctoLeo package, [skip to installation](#install-and-verify). Adding the same repository twice with different keyring paths can cause a `Signed-By` conflict.
+
+On a **fresh Ubuntu machine**, [run the Bash commands in the README](../README.md#add-the-octoleo-repository). They select the suite automatically and verify the key before installing it.
+
+If you have a **trusted source checkout**, you can use the [setup script](../packaging/configure-vdm-apt.sh) instead. Run these commands from the project root.
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl gnupg
 sudo bash packaging/configure-vdm-apt.sh
-sudo apt-get update
-sudo apt-get install -y joomchecker
-joomchecker --version
+```
+
+Both methods create `/etc/apt/sources.list.d/vdm-octoleo.sources`. Its `Signed-By` field points to `/etc/apt/keyrings/vdm-octoleo.gpg`. The website uses different filenames for the same repository.
+
+To inspect the public key yourself, run the following with `curl` and GnuPG installed. The [primary fingerprint](../packaging/vdm-apt-fingerprint) must match `D7AA CCAC 6EDB 97EF 1906 EB46 248D 29AA C16B BD7F`. Stop if it differs.
+
+```bash
+curl -fsSL --proto '=https' https://get.vastdevelopmentmethod.com/api/packages/octoleo/debian/repository.key |
+    gpg --show-keys --fingerprint
+```
+
+### Install and verify
+
+```bash
+sudo apt update &&
+apt-cache policy joomchecker
+```
+
+Look for a candidate version from `https://get.vastdevelopmentmethod.com/api/packages/octoleo/debian` with `noble/main` or `resolute/main`. Then install the package and check the CLI.
+
+```bash
+sudo apt install joomchecker &&
+joomchecker --version &&
 man joomchecker
 ```
 
-The setup script checks the registry key against `packaging/vdm-apt-fingerprint` and limits trust to the OctoLeo source in `/etc/apt/sources.list.d/vdm-octoleo.sources`. APT verifies the signed repository metadata and installs the required PHP packages. The package includes the CLI, manual page and Bash completion.
+APT installs PHP CLI and the required extensions. The package includes Bash completion and a manual page. If you disabled recommended packages, install `bash-completion` and `man-db` to use them.
 
-Remove the checker with `sudo apt purge joomchecker`. The shared feed and user reports remain available.
+### Updates and removal
+
+- To upgrade JoomChecker, run `sudo apt update && sudo apt install --only-upgrade joomchecker`.
+- To install a specific version, check `apt-cache madison joomchecker` first. For example, `sudo apt install joomchecker=1.0.0` installs [version 1.0.0](https://get.vastdevelopmentmethod.com/octoleo/-/packages/debian/joomchecker/1.0.0) while it is available.
+- To remove JoomChecker, run `sudo apt purge joomchecker`. The shared repository and user reports remain available.
+
+### Troubleshooting
+
+If APT cannot locate the package or reports conflicting `Signed-By` values, find the configured sources.
+
+```bash
+grep -nHF 'get.vastdevelopmentmethod.com/api/packages/octoleo/debian' \
+    /etc/apt/sources.list /etc/apt/sources.list.d/*.{list,sources} 2>/dev/null
+```
+
+Keep one active entry for your Ubuntu suite and `main`. Disable only the duplicate entry if you used more than one setup method. For a signature error, check the fingerprint and the keyring path in `Signed-By`. Run `sudo apt update` again and resolve any errors before installing.
 
 ## Composer
 
-After the first release is indexed on [Packagist](https://packagist.org/packages/octoleo/joomchecker), install the CLI globally or add it to a development project.
+Install the CLI from [Packagist](https://packagist.org/packages/octoleo/joomchecker) globally or add it to a development project.
 
 ```bash
 composer global require octoleo/joomchecker
@@ -34,7 +80,7 @@ composer require --dev octoleo/joomchecker
 vendor/bin/joomchecker --version
 ```
 
-Use a regular production dependency when your application calls the PHP library at runtime. Before Packagist registration, Composer can read the public Git repository directly.
+Use a regular production dependency when your application calls the PHP library at runtime. To try the development branch, Composer can read the public Git repository directly.
 
 ```bash
 composer config repositories.joomchecker vcs https://github.com/octoleo/joomchecker
