@@ -57,12 +57,14 @@ APT installs PHP CLI and the required extensions. The package includes Bash comp
 
 ### Troubleshooting
 
-If APT cannot locate the package or reports conflicting `Signed-By` values, find the configured sources.
+If APT skips `main/binary-i386/Packages`, cannot locate the package or reports conflicting `Signed-By` values, find the configured sources.
 
 ```bash
 grep -nHF 'get.vastdevelopmentmethod.com/api/packages/octoleo/debian' \
     /etc/apt/sources.list /etc/apt/sources.list.d/*.{list,sources} 2>/dev/null
 ```
+
+For the `i386` notice, check `dpkg --print-architecture`. On amd64, set `Architectures: amd64` in the OctoLeo `.sources` entry. In an older `gitea.list`, add `arch=amd64` before `signed-by=` inside the brackets on the OctoLeo line. APT still fetches architecture-independent packages. Other repositories keep their own architecture settings.
 
 Keep one active entry for your Ubuntu suite and `main`. Disable only the duplicate entry if you used more than one setup method. For a signature error, check the fingerprint and the keyring path in `Signed-By`. Run `sudo apt update` again and resolve any errors before installing.
 
