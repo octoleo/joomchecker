@@ -33,7 +33,15 @@ Use `octoleo/joomchecker/.github/workflows/check.yml@v1` as a job to check a pre
 
 ### Ubuntu with APT
 
-The [JoomChecker package on VDM](https://get.vastdevelopmentmethod.com/octoleo/-/packages/debian/joomchecker) supports Ubuntu **24.04 LTS** (`noble`) and **26.04 LTS** (`resolute`). If you already use the OctoLeo APT repository, [skip to the install command](#install-joomchecker).
+The [JoomChecker package on VDM](https://get.vastdevelopmentmethod.com/octoleo/-/packages/debian/joomchecker) supports Ubuntu **24.04 LTS** (`noble`) and **26.04 LTS** (`resolute`). If you already use the OctoLeo APT repository, reuse its entry and [skip to the install command](#install-joomchecker).
+
+Even for a package marked `all`, use the native architecture shown by
+`dpkg --print-architecture`. On amd64, check the OctoLeo entry in
+`/etc/apt/sources.list.d/` to avoid requests for the `i386` index.
+Keep the existing suite and keyring and use only one source.
+
+- In the website’s `.sources` block, add `Architectures: amd64` above `Signed-By:` if missing.
+- In `gitea.list`, put `arch=amd64` before `signed-by=` inside the brackets on the OctoLeo line.
 
 #### Add the OctoLeo repository
 
